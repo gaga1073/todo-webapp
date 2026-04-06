@@ -1,0 +1,39 @@
+.container {
+  max-width: 600px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  font-family: sans-serif;
+}
+
+h1 {
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
+.health-check {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.status {
+  font-size: 1.1rem;
+}
+
+.status.ok strong {
+  color: #2a9d2a;
+}
+
+.status.error strong {
+  color: #d32f2f;
+}
+
+.timestamp {
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.error-msg {
+  color: #d32f2f;
+  font-size: 0.9rem;
+}

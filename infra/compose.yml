@@ -1,0 +1,71 @@
+services:
+  # ─── Common Infrastructure ──────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-todo_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-todo_password}
+      POSTGRES_DB: ${POSTGRES_DB:-todo_db}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-todo_user} -d ${POSTGRES_DB:-todo_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ─── Migration runner (one-shot) ────────────────────────────────
+  migrate:
+    image: node:20-alpine
+    working_dir: /app
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-todo_user}:${POSTGRES_PASSWORD:-todo_password}@postgres:5432/${POSTGRES_DB:-todo_db}
+    command: >
+      sh -c "corepack enable &&
+             corepack prepare pnpm@latest --activate &&
+             pnpm install --frozen-lockfile &&
+             pnpm --filter @todo-webapp/db migrate:deploy"
+    volumes:
+      - ../:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+      - migrate
+
+  # ─── Backend: NestJS ────────────────────────────────────────────
+  backend-nest:
+    build:
+      context: ..
+      dockerfile: apps/backend-nest/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-todo_user}:${POSTGRES_PASSWORD:-todo_password}@postgres:5432/${POSTGRES_DB:-todo_db}
+      PORT: 3000
+      CORS_ORIGIN: http://localhost:4200
+    ports:
+      - "3000:3000"
+    volumes:
+      - ../apps/backend-nest/src:/app/apps/backend-nest/src
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+      - be-nest
+
+  # ─── Frontend: Angular ──────────────────────────────────────────
+  frontend-angular:
+    build:
+      context: ..
+      dockerfile: apps/frontend-angular/Dockerfile
+    ports:
+      - "4200:4200"
+    volumes:
+      - ../apps/frontend-angular/src:/app/apps/frontend-angular/src
+    profiles:
+      - fe-angular
+
+volumes:
+  postgres_data:

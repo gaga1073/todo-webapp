@@ -1,0 +1,4 @@
+[submodule "apps/frontend-angular"]
+	path = apps/frontend-angular
+	url = git@github.com:gaga1073/todo-webapp.git
+	branch = main
